@@ -1,0 +1,23 @@
+# Python virtual environment
+.venv/
+venv/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# PyTorch and model checkpoints cache
+.cache/
+checkpoints/
+
+# Temporary and tunnel binaries
+cloudflared.exe
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
