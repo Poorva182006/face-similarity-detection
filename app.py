@@ -105,7 +105,7 @@ def draw_bounding_box(image: Image.Image, bbox: list, label: str = "Face") -> Im
 
 def main():
     # Sidebar Controls
-    st.sidebar.title("⚙️ System Settings")
+    st.sidebar.title(" System Settings")
     st.sidebar.markdown(f"**Runtime Device:** `{DEVICE.upper()}`")
     st.sidebar.markdown(f"**Model:** `FaceNet (InceptionResnetV1)`")
     st.sidebar.markdown(f"**Embedding Dim:** `{EMBEDDING_DIM}-D`")
@@ -147,7 +147,7 @@ def main():
                 "Preset: Same Person (Positive Match)",
                 "Preset: Different Person (Negative Match)",
                 "File Upload",
-                "📸 Live Webcam Capture",
+                " Live Webcam Capture",
             ],
             horizontal=True,
         )
@@ -169,27 +169,27 @@ def main():
                 img1 = Image.open(p1).convert("RGB")
                 img2 = Image.open(p2).convert("RGB")
                 st.info("Loaded preset: Two completely distinct individuals.")
-        elif input_mode == "📸 Live Webcam Capture":
+        elif input_mode == " Live Webcam Capture":
             col_cam1, col_cam2 = st.columns(2)
             with col_cam1:
-                st.markdown("#### 📸 Capture Face 1")
+                st.markdown("####  Capture Face 1")
                 cam1 = st.camera_input("Take photo for Face 1", key="cam1")
                 if cam1 is not None:
                     img1 = Image.open(cam1).convert("RGB")
             with col_cam2:
-                st.markdown("#### 📸 Capture Face 2")
+                st.markdown("####  Capture Face 2")
                 cam2 = st.camera_input("Take photo for Face 2", key="cam2")
                 if cam2 is not None:
                     img2 = Image.open(cam2).convert("RGB")
         else:
             col_input1, col_input2 = st.columns(2)
             with col_input1:
-                st.markdown("#### 👤 Person Image 1")
+                st.markdown("####  Person Image 1")
                 file1 = st.file_uploader("Upload Image 1", type=["jpg", "jpeg", "png"], key="file1")
                 if file1 is not None:
                     img1 = Image.open(file1).convert("RGB")
             with col_input2:
-                st.markdown("#### 👤 Person Image 2")
+                st.markdown("####  Person Image 2")
                 file2 = st.file_uploader("Upload Image 2", type=["jpg", "jpeg", "png"], key="file2")
                 if file2 is not None:
                     img2 = Image.open(file2).convert("RGB")
@@ -203,7 +203,7 @@ def main():
                 st.image(img2, caption="Input Face 2", width=220)
 
             # Verification Button
-            if st.button("🚀 Analyze & Compare Faces", type="primary", use_container_width=True):
+            if st.button(" Analyze & Compare Faces", type="primary", use_container_width=True):
                 with st.spinner("Detecting faces, extracting 512-D embeddings, and comparing..."):
                     classifier = get_classifier()
                     res = classifier.verify_image_pair(img1, img2, threshold=threshold)
@@ -212,7 +212,7 @@ def main():
                     st.error(res["error"])
                 else:
                     st.markdown("---")
-                    st.markdown("### 🎯 Classification Result")
+                    st.markdown("###  Classification Result")
 
                     # Primary Verdict Badge
                     is_same = res["is_match"]
@@ -246,7 +246,7 @@ def main():
                         st.progress(prog_val, text=f"Similarity Intensity: {int(prog_val * 100)}%")
 
                     st.markdown("---")
-                    st.markdown("### 👁️ Detection & Preprocessing Details")
+                    st.markdown("###  Detection & Preprocessing Details")
 
                     d1, d2 = st.columns(2)
                     info1 = res["detection_info"]["image1"]
@@ -268,7 +268,7 @@ def main():
 
     # ------------------ TAB 2: BENCHMARK & EVALUATION ------------------
     with tab2:
-        st.markdown("### 📊 Verification Benchmark & Performance Evaluation")
+        st.markdown("### Verification Benchmark & Performance Evaluation")
         st.write(
             "Evaluation metrics defined in project proposal: **Accuracy, Precision, Recall, F1-Score, and Confusion Matrix**."
         )
@@ -298,7 +298,7 @@ def main():
         col_cm, col_chart = st.columns(2)
 
         with col_cm:
-            st.markdown("#### 🎯 Confusion Matrix")
+            st.markdown("#### Confusion Matrix")
             cm = eval_res["confusion_matrix"]
             cm_df = pd.DataFrame(
                 [
