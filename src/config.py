@@ -24,8 +24,8 @@ DETECTION_CONF_THRESHOLD = 0.80  # Minimum confidence for MTCNN face detection
 
 # Classification thresholds
 # For FaceNet with Cosine Similarity (range -1 to 1):
-# Recommended threshold on aligned faces is around 0.62 - 0.68
-DEFAULT_COSINE_THRESHOLD = 0.65
+# Optimal threshold selected using LFW training pairs
+DEFAULT_COSINE_THRESHOLD = 0.405
 
 # For Euclidean / L2 Distance (range 0 to 2 for normalized embeddings):
 # Typical optimal threshold is around 0.90 - 1.00
