@@ -18,10 +18,13 @@ class FaceFeatureExtractor:
         self.model = InceptionResnetV1(pretrained=pretrained).eval().to(self.device)
         self.detector = FaceDetector(device=self.device)
 
-    def extract_embedding_from_tensor(self, face_tensor: torch.Tensor) -> np.ndarray:
+    def extract_embedding_from_tensor(
+        self, face_tensor: torch.Tensor, use_tta: bool = True
+    ) -> np.ndarray:
         """
         Extract normalized embedding from a preprocessed face tensor of shape (3, 160, 160)
-        or batched (B, 3, 160, 160).
+        or batched (B, 3, 160, 160). Uses Test-Time Augmentation (TTA) with horizontal flip
+        averaging to improve pose and lighting invariance.
         """
         if face_tensor.dim() == 3:
             face_tensor = face_tensor.unsqueeze(0)
@@ -30,8 +33,15 @@ class FaceFeatureExtractor:
 
         with torch.no_grad():
             raw_embedding = self.model(face_tensor)
-            # L2 normalize embedding vector
-            normalized_embedding = F.normalize(raw_embedding, p=2, dim=1)
+            if use_tta:
+                # Horizontally flip face (width dimension index 3)
+                flipped_tensor = torch.flip(face_tensor, dims=[3])
+                flipped_embedding = self.model(flipped_tensor)
+                # Combine original + flipped embeddings
+                combined = raw_embedding + flipped_embedding
+                normalized_embedding = F.normalize(combined, p=2, dim=1)
+            else:
+                normalized_embedding = F.normalize(raw_embedding, p=2, dim=1)
 
         return normalized_embedding.cpu().numpy().squeeze()
 

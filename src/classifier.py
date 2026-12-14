@@ -1,3 +1,4 @@
+
 """Face similarity classification and verification module."""
 from typing import Dict, Any, Optional, Union
 import numpy as np
@@ -124,3 +125,4 @@ class FaceSimilarityClassifier:
             "metrics": classification["metrics"],
             "detection_info": {"image1": info1, "image2": info2},
         }
+

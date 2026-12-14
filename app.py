@@ -253,79 +253,132 @@ def main():
                     info2 = res["detection_info"]["image2"]
 
                     with d1:
-                        st.caption(f"Image 1 Face Detection (Confidence: {info1['confidence'] * 100:.1f}%)")
+                        tilt1 = info1.get("tilt_angle", 0.0)
+                        align_msg1 = f" | Eye Tilt Aligned: {tilt1:+.1f}°" if abs(tilt1) > 1.0 else " | Upright"
+                        st.caption(f"Image 1 Detection (Conf: {info1['confidence'] * 100:.1f}%{align_msg1})")
                         boxed1 = draw_bounding_box(img1, info1["bbox"], f"Face ({info1['confidence']:.2f})")
                         st.image(boxed1, caption="Detected Face Bounding Box", use_container_width=True)
                         if "cropped_pil" in info1:
-                            st.image(info1["cropped_pil"], caption="Normalized Face Crop (160x160)", width=120)
+                            st.image(info1["cropped_pil"], caption="Aligned & Normalized Face (160x160)", width=140)
 
                     with d2:
-                        st.caption(f"Image 2 Face Detection (Confidence: {info2['confidence'] * 100:.1f}%)")
+                        tilt2 = info2.get("tilt_angle", 0.0)
+                        align_msg2 = f" | Eye Tilt Aligned: {tilt2:+.1f}°" if abs(tilt2) > 1.0 else " | Upright"
+                        st.caption(f"Image 2 Detection (Conf: {info2['confidence'] * 100:.1f}%{align_msg2})")
                         boxed2 = draw_bounding_box(img2, info2["bbox"], f"Face ({info2['confidence']:.2f})")
                         st.image(boxed2, caption="Detected Face Bounding Box", use_container_width=True)
                         if "cropped_pil" in info2:
-                            st.image(info2["cropped_pil"], caption="Normalized Face Crop (160x160)", width=120)
+                            st.image(info2["cropped_pil"], caption="Aligned & Normalized Face (160x160)", width=140)
 
+ 
+   
     # ------------------ TAB 2: BENCHMARK & EVALUATION ------------------
     with tab2:
         st.markdown("### Verification Benchmark & Performance Evaluation")
-        st.write(
-            "Evaluation metrics defined in project proposal: **Accuracy, Precision, Recall, F1-Score, and Confusion Matrix**."
-        )
 
-        # Precomputed synthetic / sample benchmark dataset metrics for demonstration
-        # Matches LFW standard verification evaluation format
-        np.random.seed(42)
-        n_pairs = 100
-        # Positive pairs: cosine similarity ~ N(0.82, 0.08)
-        pos_scores = np.random.normal(0.82, 0.07, n_pairs // 2)
-        # Negative pairs: cosine similarity ~ N(0.35, 0.12)
-        neg_scores = np.random.normal(0.35, 0.12, n_pairs // 2)
+        results_dir = BASE_DIR / "data" / "evaluation" / "results"
+        metrics_path = results_dir / "lfw_test_metrics.json"
+        roc_path = results_dir / "roc_curve.png"
+        confusion_path = results_dir / "confusion_matrix.png"
 
-        y_true = [1] * (n_pairs // 2) + [0] * (n_pairs // 2)
-        scores = np.clip(np.concatenate([pos_scores, neg_scores]), -1.0, 1.0)
+        if metrics_path.exists():
+            metrics = pd.read_json(metrics_path, typ="series").to_dict()
 
-        eval_res = ModelEvaluator.evaluate(y_true, scores.tolist(), threshold=threshold, metric="cosine")
-
-        c1, c2, c3, c4, c5 = st.columns(5)
-        c1.metric("Accuracy", f"{eval_res['accuracy'] * 100:.1f}%")
-        c2.metric("Precision", f"{eval_res['precision'] * 100:.1f}%")
-        c3.metric("Recall", f"{eval_res['recall'] * 100:.1f}%")
-        c4.metric("F1-Score", f"{eval_res['f1_score']:.4f}")
-        c5.metric("ROC AUC", f"{eval_res['auc']:.4f}")
-
-        st.markdown("---")
-        col_cm, col_chart = st.columns(2)
-
-        with col_cm:
-            st.markdown("#### Confusion Matrix")
-            cm = eval_res["confusion_matrix"]
-            cm_df = pd.DataFrame(
-                [
-                    [cm["true_negative"], cm["false_positive"]],
-                    [cm["false_negative"], cm["true_positive"]],
-                ],
-                index=["Actual Different (0)", "Actual Same (1)"],
-                columns=["Predicted Different (0)", "Predicted Same (1)"],
+            st.success(
+                "Evaluation completed using the Labeled Faces in the Wild (LFW) dataset."
             )
-            st.dataframe(cm_df, use_container_width=True)
+
+            st.markdown("#### Test Performance")
+
+            metric_cols = st.columns(4)
+            metric_cols[0].metric("Accuracy", f"{metrics['accuracy'] * 100:.2f}%")
+            metric_cols[1].metric("Precision", f"{metrics['precision'] * 100:.2f}%")
+            metric_cols[2].metric("Recall", f"{metrics['recall'] * 100:.2f}%")
+            metric_cols[3].metric("F1-score", f"{metrics['f1_score'] * 100:.2f}%")
+
+            metric_cols = st.columns(4)
+            metric_cols[0].metric("ROC-AUC", f"{metrics['roc_auc']:.4f}")
+            metric_cols[1].metric("Selected Threshold", f"{metrics['threshold']:.3f}")
+            metric_cols[2].metric(
+                "False Acceptance Rate",
+                f"{metrics['false_acceptance_rate'] * 100:.2f}%"
+            )
+            metric_cols[3].metric(
+                "False Rejection Rate",
+                f"{metrics['false_rejection_rate'] * 100:.2f}%"
+            )
+
+            st.markdown("#### Evaluation Dataset")
+            dataset_cols = st.columns(3)
+            dataset_cols[0].metric("Training Pairs", f"{metrics['valid_training_pairs']:,}")
+            dataset_cols[1].metric("Test Pairs", f"{metrics['valid_test_pairs']:,}")
+            dataset_cols[2].metric("Test Pairs Skipped", f"{metrics['test_pairs_skipped']:,}")
 
             st.caption(
-                f"- **True Positives (TP):** {cm['true_positive']} | **True Negatives (TN):** {cm['true_negative']}\n"
-                f"- **False Positives (FP):** {cm['false_positive']} | **False Negatives (FN):** {cm['false_negative']}"
+                f"Training accuracy: {metrics['training_accuracy'] * 100:.2f}%. "
+                "The threshold was selected using the LFW development-training pairs "
+                "and evaluated on the separate LFW development-test pairs."
             )
 
-        with col_chart:
-            st.markdown("#### 📈 Verification Score Distribution")
-            chart_df = pd.DataFrame(
-                {
-                    "Cosine Similarity": scores,
-                    "Ground Truth": ["Same Person" if y == 1 else "Different Person" for y in y_true],
-                }
+            st.markdown("#### Confusion Matrix")
+            confusion_matrix_values = metrics["confusion_matrix"]
+            cm_cols = st.columns(4)
+            cm_cols[0].metric("True Negatives", confusion_matrix_values["true_negative"])
+            cm_cols[1].metric("False Positives", confusion_matrix_values["false_positive"])
+            cm_cols[2].metric("False Negatives", confusion_matrix_values["false_negative"])
+            cm_cols[3].metric("True Positives", confusion_matrix_values["true_positive"])
+
+            if roc_path.exists():
+                st.markdown("#### ROC Curve")
+                st.image(str(roc_path), use_container_width=True)
+            else:
+                st.info("ROC curve image was not found in the evaluation results folder.")
+
+            if confusion_path.exists():
+                st.markdown("#### Confusion Matrix Heatmap")
+                st.image(str(confusion_path), use_container_width=True)
+            else:
+                st.info("Confusion matrix image was not found in the evaluation results folder.")
+
+        else:
+            st.warning(
+                "LFW evaluation results were not found. Run evaluate_lfw.py first "
+                "to generate lfw_test_metrics.json."
             )
-            st.line_chart(
-                chart_df.groupby("Ground Truth")["Cosine Similarity"].value_counts().unstack().fillna(0).T
-            )
+
+        st.markdown("#### Evaluation Methodology")
+
+        st.write("""
+        The system was evaluated using labelled facial image pairs from the
+        **Labeled Faces in the Wild (LFW)** dataset.
+
+        **1. Positive pairs:** Two images belonging to the same individual.
+
+        **2. Negative pairs:** Two images belonging to different individuals.
+
+        **3. Feature extraction:** FaceNet generated a 512-dimensional embedding
+        for each detected face.
+
+        **4. Similarity calculation:** Cosine similarity was calculated between
+        the embeddings.
+
+        **5. Threshold selection:** The similarity threshold was selected using
+        the LFW development-training pairs.
+
+        **6. Testing:** The selected threshold was evaluated on the separate
+        LFW development-test pairs.
+
+        **7. Performance evaluation:** Predictions were compared with actual
+        labels using accuracy, precision, recall, F1-score, ROC-AUC,
+        false acceptance rate, false rejection rate, and a confusion matrix.
+        """)
+
+        st.info(
+            "The reported metrics describe this LFW evaluation setup. "
+            "The selected threshold is dataset- and preprocessing-dependent; "
+            "it should not be treated as a universal threshold for every application."
+        )
+
 
     # ------------------ TAB 3: ARCHITECTURE & METHODOLOGY ------------------
     with tab3:

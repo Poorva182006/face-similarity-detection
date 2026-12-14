@@ -1,13 +1,13 @@
+
 """Similarity computation module for facial embeddings."""
-from typing import Dict, Union
+
+from typing import Dict
 import numpy as np
 
 
 def cosine_similarity(embedding1: np.ndarray, embedding2: np.ndarray) -> float:
-    """
-    Computes cosine similarity between two 1D or 2D embeddings.
-    Returns float in range [-1.0, 1.0], where 1.0 indicates identical directions.
-    """
+    """Compute cosine similarity between two face embeddings."""
+
     e1 = np.asarray(embedding1, dtype=np.float32).flatten()
     e2 = np.asarray(embedding2, dtype=np.float32).flatten()
 
@@ -22,44 +22,36 @@ def cosine_similarity(embedding1: np.ndarray, embedding2: np.ndarray) -> float:
 
 
 def euclidean_distance(embedding1: np.ndarray, embedding2: np.ndarray) -> float:
-    """
-    Computes Euclidean (L2) distance between two embeddings.
-    For L2-normalized embeddings, range is [0.0, 2.0].
-    Lower values indicate closer match.
-    """
+    """Compute Euclidean distance between normalized embeddings."""
+
     e1 = np.asarray(embedding1, dtype=np.float32).flatten()
     e2 = np.asarray(embedding2, dtype=np.float32).flatten()
 
-    # Ensure normalized for consistent comparison
     norm1 = np.linalg.norm(e1)
     norm2 = np.linalg.norm(e2)
+
     if norm1 > 0:
         e1 = e1 / norm1
     if norm2 > 0:
         e2 = e2 / norm2
 
-    dist = np.linalg.norm(e1 - e2)
-    return float(dist)
+    return float(np.linalg.norm(e1 - e2))
 
 
 def compute_similarity_metrics(
     embedding1: np.ndarray, embedding2: np.ndarray
 ) -> Dict[str, float]:
-    """
-    Computes a comprehensive set of similarity and distance metrics.
+    """Compute similarity and distance metrics for two face embeddings."""
 
-    Returns:
-        Dict with 'cosine_similarity', 'cosine_distance', 'euclidean_distance',
-        and an intuitive 'match_percentage' (0 - 100%).
-    """
     cos_sim = cosine_similarity(embedding1, embedding2)
-    cos_dist = float(1.0 - cos_sim)
+    cos_dist = 1.0 - cos_sim
     euc_dist = euclidean_distance(embedding1, embedding2)
 
-    # Convert cosine similarity to intuitive match percentage [0, 100]
-    # Faces typically range between 0.2 (different) to 0.95 (same)
-    # Scaled sigmoid/linear clamp for intuitive presentation
-    match_pct = max(0.0, min(100.0, ((cos_sim + 1.0) / 2.0) * 100.0))
+    # Heuristic display score; NOT a calibrated probability.
+    if cos_sim < 0.65:
+        match_pct = max(0.0, (cos_sim / 0.65) * 50.0)
+    else:
+        match_pct = min(100.0, 50.0 + ((cos_sim - 0.65) / 0.25) * 50.0)
 
     return {
         "cosine_similarity": round(cos_sim, 4),
