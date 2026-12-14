@@ -36,16 +36,27 @@ st.markdown(
     """
     <style>
     .main-header {
-        font-size: 2.2rem;
-        font-weight: 700;
-        color: #1E293B;
-        margin-bottom: 0.2rem;
+        font-size: 2.6rem;
+        font-weight: 800;
+        background: linear-gradient(
+            90deg,
+            #A78BFA,
+            #38BDF8,
+            #F472B6
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.4rem;
+        letter-spacing: -0.5px;
     }
+
     .sub-header {
-        font-size: 1.1rem;
-        color: #64748B;
-        margin-bottom: 1.5rem;
+        font-size: 1.15rem;
+        color: #A1A1AA;
+        margin-bottom: 1.8rem;
+        font-weight: 400;
     }
+
     .metric-card {
         background: #F8FAFC;
         border: 1px solid #E2E8F0;
@@ -53,6 +64,7 @@ st.markdown(
         padding: 1.2rem;
         text-align: center;
     }
+
     .match-badge {
         display: inline-block;
         padding: 0.6rem 1.8rem;
@@ -62,16 +74,19 @@ st.markdown(
         letter-spacing: 0.05em;
         text-transform: uppercase;
     }
+
     .match-same {
         background-color: #DCFCE7;
         color: #166534;
         border: 2px solid #86EFAC;
     }
+
     .match-diff {
         background-color: #FEE2E2;
         color: #991B1B;
         border: 2px solid #FCA5A5;
     }
+
     .info-box {
         background-color: #EFF6FF;
         border-left: 4px solid #3B82F6;
@@ -112,22 +127,33 @@ def main():
 
     st.sidebar.markdown("---")
     st.sidebar.subheader("Threshold Tuning")
+
     threshold = st.sidebar.slider(
         "Cosine Similarity Threshold",
-        min_value=0.40,
+        min_value=0.30,
         max_value=0.90,
         value=float(DEFAULT_COSINE_THRESHOLD),
-        step=0.01,
-        help="Pairs with cosine similarity ≥ this value are classified as Same Person.",
+        step=0.005,
+        format="%.3f",
+        help="Pairs with cosine similarity ≥ this value are classified as Same Person."
     )
 
     st.sidebar.markdown(
         """
         **Decision Boundary Guide:**
-        - `> 0.75`: Very strict (low false positives)
-        - `0.65 - 0.70`: Balanced (recommended)
-        - `< 0.60`: Permissive (tolerant to pose/lighting changes)
+
+        - `0.405`: LFW-calibrated threshold
+        - `Above 0.405`: Stricter — fewer false positives,
+          potentially more false negatives.
+        - `Below 0.405`: More permissive — potentially fewer
+          false negatives, more false positives.
+
         """
+    )
+
+    st.sidebar.caption(
+        "The selected threshold is specific to the LFW evaluation "
+        "dataset and preprocessing setup."
     )
 
     # Main Header
